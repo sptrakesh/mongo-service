@@ -5,6 +5,7 @@
 #include "builder.hpp"
 #include "../common/util/date.hpp"
 
+#include <algorithm>
 #include <format>
 #include <ranges>
 

@@ -6,6 +6,7 @@
 
 #include "../../src/common/util/bson.hpp"
 #include "../../src/common/util/json.hpp"
+#include "../../src/common/util/json2.hpp"
 #include "../../src/common/util/serialise.hpp"
 #include "../../src/common/visit_struct/visit_struct_intrusive.hpp"
 
@@ -48,6 +49,18 @@ namespace spt::util::test::serial
   inline boost::json::value json( const NotVisitable& model )
   {
     return boost::json::object{ { "identifier"sv, model.identifier }, { "integer"sv, model.integer } };
+  }
+
+  inline bool json( std::string_view name, const NotVisitable& model, simdjson::builder::string_builder& builder )
+  {
+    builder.escape_and_append_with_quotes( name );
+    builder.append_colon();
+    builder.start_object();
+    builder.append_key_value( "identifier", model.identifier );
+    builder.append_comma();
+    builder.append_key_value( "integer", model.integer );
+    builder.end_object();
+    return true;
   }
 
   inline std::string& fields( const NotVisitable&, std::string& response, const boost::json::object& filter )
@@ -108,6 +121,18 @@ namespace spt::util::test::serial
     };
   }
 
+  inline bool json( std::string_view name, const CustomFields& model, simdjson::builder::string_builder& builder )
+  {
+    builder.escape_and_append_with_quotes( name );
+    builder.append_colon();
+    builder.start_object();
+    builder.append_key_value( "identifier", model.id );
+    builder.append_comma();
+    builder.append_key_value( "reference", model.ref.to_string() );
+    builder.end_object();
+    return true;
+  }
+
   inline boost::json::value json( const CustomFields& model )
   {
     return boost::json::object{ { "identifier"sv, model.id }, { "reference"sv, model.ref.to_string() } };
@@ -127,6 +152,7 @@ namespace spt::util::test::serial
   struct Full
   {
     enum class Level : uint8_t { Critical, Warning, Info, Debug, None = 255 };
+
     struct Nested
     {
       BEGIN_VISITABLES(Nested);
