@@ -50,14 +50,14 @@ namespace spt::util::json::parser
   private:
     Pool()
     {
-      auto config = spt::mongoservice::pool::Configuration{};
+      auto config = mongoservice::pool::Configuration{};
       config.maxIdleTime = std::chrono::seconds{ 31536000 };
       config.maxPoolSize = 1024;
-      pool = std::make_unique<spt::mongoservice::pool::Pool<Parser>>( create, config );
+      pool = std::make_unique<mongoservice::pool::Pool<Parser>>( create, config );
     }
 
     ~Pool() = default;
 
-    std::unique_ptr<spt::mongoservice::pool::Pool<Parser>> pool;
+    std::unique_ptr<mongoservice::pool::Pool<Parser>> pool;
   };
 }

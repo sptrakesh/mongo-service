@@ -1,6 +1,6 @@
-FROM sptrakesh/config-db:alpine as config
-FROM sptrakesh/encrypter as encrypter
-FROM sptrakesh/mongocxx-boost as base
+FROM sptrakesh/config-db:alpine AS config
+FROM sptrakesh/encrypter AS encrypter
+FROM sptrakesh/mongocxx-boost AS base
 
 RUN apk add --no-cache readline-dev
 COPY CMakeLists.txt /opt/spt/mongo-service/

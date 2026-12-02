@@ -8,6 +8,7 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(Catch2)
 
+#set(CMAKE_CXX_FLAGS_DEBUG "-g -O3")
 add_compile_definitions(WITH_BSON_SUPPORT)
 file(GLOB_RECURSE test_SRCS *.cpp *.h)
 add_executable(unitTest ${test_SRCS} )

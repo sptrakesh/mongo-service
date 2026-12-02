@@ -4,15 +4,9 @@
 
 #pragma once
 
-#include "bson.hpp"
 #include "concept.hpp"
 #include "date.hpp"
-#include "parser.hpp"
-#include "validate.hpp"
-
-#if defined JSON_STRING_TRIM_WHITE_SPACE
-#include "trim.hpp"
-#endif
+#include "../../api/pool/pool.hpp"
 
 #if defined __has_include
 #if __has_include( "../../log/NanoLog.hpp" )
@@ -34,21 +28,12 @@
 #endif
 #endif
 
-#include <boost/json/parse.hpp>
-#include <boost/json/serialize.hpp>
 #include <boost/json/value.hpp>
 #include <boost/lexical_cast.hpp>
 #include <boost/uuid/uuid.hpp>
-#include <boost/uuid/uuid_io.hpp>
-#include <bsoncxx/builder/stream/array.hpp>
-#include <bsoncxx/builder/stream/document.hpp>
-#include <bsoncxx/exception/exception.hpp>
 #include <bsoncxx/oid.hpp>
 #include <bsoncxx/types/bson_value/value.hpp>
-#include <bsoncxx/types/bson_value/view.hpp>
-#include <charconv>
 #include <memory>
-#include <ostream>
 #include <set>
 #include <vector>
 
@@ -61,10 +46,11 @@ namespace spt::util::json2
    * @tparam M The partially visitable model type.
    * @param model The model instance to be fully serialised to JSON.
    * @param builder The builder to add non-visitable fields to.
+   * @param prefixComma A boolean indicating whether to prefix a comma to the builder before adding the non-visitable fields.
    */
   template <Visitable M>
     requires NotEnumeration<M>
-  void populate( const M& model, simdjson::builder::string_builder& builder );
+  void populate( const M& model, simdjson::builder::string_builder& builder, bool prefixComma );
 
   /**
    * This is usually invoked from the {@xrefitem marshall(const M&)} function.  Can also be used if you wish to
@@ -73,11 +59,12 @@ namespace spt::util::json2
    * @param name The name/key of the field to be added to the JSON document.
    * @param model Instance of the visitable struct to convert to a JSON document.
    * @param builder The builder to add the JSON representation of the model to.
+   * @param prefixComma A boolean indicating whether to prefix a comma to the builder before adding the appropriate fields.
    * @return True if the model was serialised to JSON, false otherwise.
    */
   template <Visitable M>
     requires NotEnumeration<M>
-  [[nodiscard]] bool json( std::string_view name, const M& model, simdjson::builder::string_builder& builder );
+  [[nodiscard]] bool json( std::string_view name, const M& model, simdjson::builder::string_builder& builder, bool prefixComma );
 
   /**
    * General implementation for converting a `enum` into a JSON value.
@@ -85,11 +72,12 @@ namespace spt::util::json2
    * @param name The name/key of the field to be added to the JSON document.
    * @param model The scoped enum instance to be converted to a JSON value.  Outputs the name of the enumerated value.
    * @param builder The builder to add the JSON representation of the enum to.
+   * @param prefixComma A boolean indicating whether to prefix a comma to the builder before adding the appropriate fields.
    * @return True if the model was serialised to JSON, false otherwise.
    */
   template <typename E>
     requires std::is_enum_v<E>
-  [[nodiscard]] bool json( std::string_view name, const E& model, simdjson::builder::string_builder& builder );
+  [[nodiscard]] bool json( std::string_view name, const E& model, simdjson::builder::string_builder& builder, bool prefixComma );
 
   /**
    * General implementation for converting a reference wrapper model field.
@@ -97,11 +85,12 @@ namespace spt::util::json2
    * @param name The name/key of the field to be added to the JSON document.
    * @param model The reference wrapper instance.
    * @param builder The builder to add the JSON representation of the reference wrapper to.
+   * @param prefixComma A boolean indicating whether to prefix a comma to the builder before adding the appropriate fields.
    * @return True if the model was serialised to JSON, false otherwise.
    */
   template <Visitable M>
     requires NotEnumeration<M>
-  [[nodiscard]] bool json( std::string_view name, const std::reference_wrapper<M>& model, simdjson::builder::string_builder& builder );
+  [[nodiscard]] bool json( std::string_view name, const std::reference_wrapper<M>& model, simdjson::builder::string_builder& builder, bool prefixComma );
 
   /**
    * General implementation for converting a reference wrapper `const` model field.
@@ -109,24 +98,26 @@ namespace spt::util::json2
    * @param name The name/key of the field to be added to the JSON document.
    * @param model The reference wrapper instance.
    * @param builder The builder to add the JSON representation of the reference wrapper to.
+   * @param prefixComma A boolean indicating whether to prefix a comma to the builder before adding the appropriate fields.
    * @return True if the model was serialised to JSON, false otherwise.
    */
   template <Visitable M>
     requires NotEnumeration<M>
-  [[nodiscard]] bool json( std::string_view name, const std::reference_wrapper<const M>& model, simdjson::builder::string_builder& builder );
+  [[nodiscard]] bool json( std::string_view name, const std::reference_wrapper<const M>& model, simdjson::builder::string_builder& builder, bool prefixComma );
 
   /**
    * General implementation for converting a set into a JSON array.  For each item in the set delegates
-   * to the appropriate {@xrefitem json(std::string_view, const M&, simdjson::builder::string_builder&)} function.
+   * to the appropriate {@xrefitem json(std::string_view, const M&, simdjson::builder::string_builder&, bool)} function.
    * @tparam Model The type stored in the set.
    * @param name The name/key of the field to be added to the JSON document.
    * @param items The set to serialise into a JSON array.
    * @param builder The builder to add the JSON representation of the set to.
+   * @param prefixComma A boolean indicating whether to prefix a comma to the builder before adding the appropriate fields.
    * @return True if the model was serialised to JSON, false otherwise.
    */
   template <typename Model>
     requires NotEnumeration<Model>
-  [[nodiscard]] bool json( std::string_view name, const std::set<Model>& items, simdjson::builder::string_builder& builder );
+  [[nodiscard]] bool json( std::string_view name, const std::set<Model>& items, simdjson::builder::string_builder& builder, bool prefixComma );
 
   /**
    * General implementation for converting set of scoped enums to JSON array.
@@ -134,24 +125,26 @@ namespace spt::util::json2
    * @param name The name/key of the field to be added to the JSON document.
    * @param items The set of enum values to serialise.
    * @param builder The builder to add the JSON representation of the set of enums to.
+   * @param prefixComma A boolean indicating whether to prefix a comma to the builder before adding the appropriate fields.
    * @return True if the model was serialised to JSON, false otherwise.
    */
   template <typename E>
     requires std::is_enum_v<E>
-  [[nodiscard]] bool json( std::string_view name, const std::set<E>& items, simdjson::builder::string_builder& builder );
+  [[nodiscard]] bool json( std::string_view name, const std::set<E>& items, simdjson::builder::string_builder& builder, bool prefixComma );
 
   /**
    * General implementation for converting a vector into a JSON array.  For each item in the vector delegates
-   * to the appropriate {@xrefitem json(const M&)} function.
+   * to the appropriate {@xrefitem json(std::string_view, const M&, simdjson::builder::string_builder&, bool)} function.
    * @tparam Model The type stored in the vector.
    * @param name The name/key of the field to be added to the JSON document.
    * @param vec The vector to serialise into a JSON array.
    * @param builder The builder to add the JSON representation of the vector to.
+   * @param prefixComma A boolean indicating whether to prefix a comma to the builder before adding the appropriate fields.
    * @return True if the model was serialised to JSON, false otherwise.
    */
   template <typename Model>
     requires NotEnumeration<Model>
-  [[nodiscard]] bool json( std::string_view name, const std::vector<Model>& vec, simdjson::builder::string_builder& builder );
+  [[nodiscard]] bool json( std::string_view name, const std::vector<Model>& vec, simdjson::builder::string_builder& builder, bool prefixComma );
 
   /**
    * General implementation for converting vector of scoped enums to JSON array.
@@ -159,26 +152,29 @@ namespace spt::util::json2
    * @param name The name/key of the field to be added to the JSON document.
    * @param items The vector of enum values to serialise.
    * @param builder The builder to add the JSON representation of the vector of enums to.
+   * @param prefixComma A boolean indicating whether to prefix a comma to the builder before adding the appropriate fields.
    * @return True if the model was serialised to JSON, false otherwise.
    */
   template <typename E>
     requires std::is_enum_v<E>
-  [[nodiscard]] bool json( std::string_view name, const std::vector<E>& items, simdjson::builder::string_builder& builder );
+  [[nodiscard]] bool json( std::string_view name, const std::vector<E>& items, simdjson::builder::string_builder& builder, bool prefixComma );
 
   /**
-   * General implementation for serialising an optional type.  Delegates to the appropriate {@xrefitem json(const M&)}
+   * General implementation for serialising an optional type.  Delegates to the appropriate
+   * {@xrefitem json(std::string_view, const M&, simdjson::builder::string_builder&, bool)}
    * function if the variant is set.
    * @tparam T The type wrapped in the optional.
    * @param name The name/key of the field to be added to the JSON document.
    * @param model The optional instance to be serialised.
    * @param builder The builder to add the JSON representation of the optional to.
+   * @param prefixComma A boolean indicating whether to prefix a comma to the builder before adding the appropriate fields.
    * @return True if the model was serialised to JSON, false otherwise.
    */
   template <typename T>
-  [[nodiscard]] bool json( std::string_view name, const std::optional<T>& model, simdjson::builder::string_builder& builder )
+  [[nodiscard]] bool json( std::string_view name, const std::optional<T>& model, simdjson::builder::string_builder& builder, bool prefixComma )
   {
-    if ( !model ) return false;
-    return json( name, *model, builder );
+    if ( !model ) return prefixComma;
+    return json( name, *model, builder, prefixComma );
   }
 
   /**
@@ -188,13 +184,14 @@ namespace spt::util::json2
    * @param name The name/key of the field to be added to the JSON document.
    * @param model The shared pointer instance to be serialised.
    * @param builder The builder to add the JSON representation of the shared pointer to.
+   * @param prefixComma A boolean indicating whether to prefix a comma to the builder before adding the appropriate fields.
    * @return True if the model was serialised to JSON, false otherwise.
    */
   template <typename T>
-  [[nodiscard]] bool json( std::string_view name, const std::shared_ptr<T>& model, simdjson::builder::string_builder& builder )
+  [[nodiscard]] bool json( std::string_view name, const std::shared_ptr<T>& model, simdjson::builder::string_builder& builder, bool prefixComma )
   {
-    if ( !model ) return false;
-    return json( name, *model.get(), builder );
+    if ( !model ) return prefixComma;
+    return json( name, *model.get(), builder, prefixComma );
   }
 
   /**
@@ -205,10 +202,11 @@ namespace spt::util::json2
    * @param name The name/key of the field to be added to the JSON document.
    * @param model The instance to convert to a JSON value.
    * @param builder The builder to add the JSON representation of the model to.
+   * @param prefixComma A boolean indicating whether to prefix a comma to the builder before adding the appropriate fields.
    * @return True if the model was serialised to JSON, false otherwise.
    */
   template <typename Model>
-  [[nodiscard]] bool json( std::string_view name, const Model& model, simdjson::builder::string_builder& builder );
+  [[nodiscard]] bool json( std::string_view name, const Model& model, simdjson::builder::string_builder& builder, bool prefixComma );
 
   /**
    * Template function to serialise values into a JSON array.
@@ -232,234 +230,292 @@ namespace spt::util::json2
     visit_struct::traits::is_visitable<T>::value;
   };
 
+  namespace impl
+  {
+    inline std::unique_ptr<simdjson::builder::string_builder> create()
+    {
+      return std::make_unique<simdjson::builder::string_builder>( simdjson::builder::string_builder::DEFAULT_INITIAL_CAPACITY );
+    };
+
+    struct Pool
+    {
+      static Pool& instance()
+      {
+        static Pool instance;
+        return instance;
+      }
+
+      auto acquire() -> auto
+      {
+        return pool->acquire();
+      }
+
+      Pool( const Pool& ) = delete;
+      Pool( Pool&& ) = delete;
+      Pool& operator=( const Pool& ) = delete;
+      Pool& operator=( Pool&& ) = delete;
+
+    private:
+      Pool()
+      {
+        auto config = mongoservice::pool::Configuration{};
+        config.maxIdleTime = std::chrono::seconds{ 31536000 };
+        config.maxPoolSize = 1024;
+        pool = std::make_unique<mongoservice::pool::Pool<simdjson::builder::string_builder>>( create, config );
+      }
+
+      ~Pool() = default;
+
+      std::unique_ptr<mongoservice::pool::Pool<simdjson::builder::string_builder>> pool;
+    };
+  }
+
   /**
    * Serialise the visitable model into a JSON document.  Iterates over the visitable fields in the model and
    * adds to the output JSON document.  For partially visitable models, implement the {@xrefitem populate(const M&,
    * simdjson::builder::string_builder&)} function to add the non-visitable fields to the JSON document as appropriate.
    * @tparam M The type of the model.
    * @param model The visitable and serialisable model.
-   * @param capacity The initial capacity of the builder.
    * @return The JSON representation of the model.
    */
   template <Model M>
-  [[nodiscard]] std::string marshall( const M& model, std::size_t capacity = simdjson::builder::string_builder::DEFAULT_INITIAL_CAPACITY )
+  [[nodiscard]] std::string marshall( const M& model )
   {
-    auto builder = simdjson::builder::string_builder{ capacity };
-    [[maybe_unused]] const auto res = json( model, builder );
+    auto& pool = impl::Pool::instance();
+    auto proxy = pool.acquire();
+    auto& builder = *proxy.value();
+    builder.clear();
+
+    if ( const auto res = json( model, builder ); !res )
+    {
+      LOG_WARN << "Serialisation of model " << typeid( M ).name() << " did not produce output";
+    }
+
     return builder;
   }
 } // namespace spt::util::json2
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const bool& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const bool& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, model );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const int8_t& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const int8_t& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, static_cast<int16_t>( model ) );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const uint8_t& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const uint8_t& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, static_cast<int16_t>( model ) );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const int16_t& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const int16_t& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, model );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const uint16_t& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const uint16_t& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, model );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const int32_t& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const int32_t& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, model );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const uint32_t& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const uint32_t& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, model );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const int64_t& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const int64_t& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, model );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const float& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const float& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, model );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const double& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const double& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, model );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const bsoncxx::oid& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const bsoncxx::oid& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, model.to_string() );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const std::string& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const std::string& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
-  if ( model.empty() ) return false;
+  if ( model.empty() ) return prefixComma;
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, model );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const std::string_view& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const std::string_view& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
-  if ( model.empty() ) return false;
+  if ( model.empty() ) return prefixComma;
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, model );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const std::chrono::seconds& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const std::chrono::seconds& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, model.count() );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const std::chrono::milliseconds& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const std::chrono::milliseconds& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, model.count() );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const std::chrono::microseconds& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const std::chrono::microseconds& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, model.count() );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const std::chrono::nanoseconds& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const std::chrono::nanoseconds& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, model.count() );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const DateTime& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const DateTime& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, isoDateMillis( std::chrono::duration_cast<std::chrono::microseconds>( model.time_since_epoch() ) ) );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const DateTimeMs& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const DateTimeMs& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, isoDateMillis( std::chrono::duration_cast<std::chrono::microseconds>( model.time_since_epoch() ) ) );
   return true;
 }
 
 template <>
-inline bool spt::util::json2::json( std::string_view name, const DateTimeNs& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const DateTimeNs& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, isoDateMillis( std::chrono::duration_cast<std::chrono::microseconds>( model.time_since_epoch() ) ) );
   return true;
 }
 
 template <>
-bool spt::util::json2::json( std::string_view name, const boost::json::array& model, simdjson::builder::string_builder& builder );
-
-template <>
-bool spt::util::json2::json( std::string_view name, const boost::json::object& model, simdjson::builder::string_builder& builder );
-
-template <>
-bool spt::util::json2::json( std::string_view name, const boost::json::value& model, simdjson::builder::string_builder& builder );
-
-template <>
-inline bool spt::util::json2::json( std::string_view name, const boost::uuids::uuid& model, simdjson::builder::string_builder& builder )
+inline bool spt::util::json2::json( std::string_view name, const boost::uuids::uuid& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, boost::lexical_cast<std::string>( model ) );
   return true;
 }
 
 template <>
-bool spt::util::json2::json( std::string_view name, const bsoncxx::array::value& model, simdjson::builder::string_builder& builder );
+bool spt::util::json2::json( std::string_view name, const boost::json::array& model, simdjson::builder::string_builder& builder, bool prefixComma );
 
 template <>
-bool spt::util::json2::json( std::string_view name, const bsoncxx::document::value& model, simdjson::builder::string_builder& builder );
+bool spt::util::json2::json( std::string_view name, const boost::json::object& model, simdjson::builder::string_builder& builder, bool prefixComma );
 
 template <>
-bool spt::util::json2::json( std::string_view name, const bsoncxx::types::bson_value::value& model, simdjson::builder::string_builder& builder );
+bool spt::util::json2::json( std::string_view name, const boost::json::value& model, simdjson::builder::string_builder& builder, bool prefixComma );
+
+template <>
+bool spt::util::json2::json( std::string_view name, const bsoncxx::array::value& model, simdjson::builder::string_builder& builder, bool prefixComma );
+
+template <>
+bool spt::util::json2::json( std::string_view name, const bsoncxx::document::value& model, simdjson::builder::string_builder& builder, bool prefixComma );
+
+template <>
+bool spt::util::json2::json( std::string_view name, const bsoncxx::types::bson_value::value& model, simdjson::builder::string_builder& builder, bool prefixComma );
 
 template <spt::util::Visitable M>
   requires spt::util::NotEnumeration<M>
-bool spt::util::json2::json( std::string_view name, const M& model, simdjson::builder::string_builder& builder )
+bool spt::util::json2::json( std::string_view name, const M& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
+  if ( prefixComma ) builder.append_comma();
   builder.escape_and_append_with_quotes( name );
   builder.append_colon();
-  builder.start_object();
-
-  auto comma = false;
-  visit_struct::for_each( model,
-    [&builder, &comma]( const char* name, const auto& value )
-    {
-      if ( comma ) builder.append_comma();
-      comma = json( name, value, builder );
-    } );
-
-  if constexpr ( visit_struct::traits::ext::is_fully_visitable<M>() == false ) populate( model, builder );
-  builder.end_object();
-  return true;
+  return json( model, builder );
 }
 
 template <typename E>
   requires std::is_enum_v<E>
-bool spt::util::json2::json( std::string_view name, const E& model, simdjson::builder::string_builder& builder )
+bool spt::util::json2::json( std::string_view name, const E& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
   auto value = magic_enum::enum_name( model );
-  if ( value.empty() ) return false;
+  if ( value.empty() ) return prefixComma;
+  if ( prefixComma ) builder.append_comma();
   builder.append_key_value( name, value );
   return true;
 }
 
 template <spt::util::Visitable M>
   requires spt::util::NotEnumeration<M>
-bool spt::util::json2::json( std::string_view name, const std::reference_wrapper<M>& model, simdjson::builder::string_builder& builder )
+bool spt::util::json2::json( std::string_view name, const std::reference_wrapper<M>& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
-  return json( name, model.get(), builder );
+  return json( name, model.get(), builder, prefixComma );
 }
 
 template <spt::util::Visitable M>
   requires spt::util::NotEnumeration<M>
-bool spt::util::json2::json( std::string_view name, const std::reference_wrapper<const M>& model, simdjson::builder::string_builder& builder )
+bool spt::util::json2::json( std::string_view name, const std::reference_wrapper<const M>& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
-  return json( name, model.get(), builder );
+  return json( name, model.get(), builder, prefixComma );
 }
 
 template <>
@@ -614,21 +670,21 @@ bool spt::util::json2::json( const M& model, simdjson::builder::string_builder& 
   visit_struct::for_each( model,
     [&builder, &comma]( const char* name, const auto& value )
     {
-      if ( comma ) builder.append_comma();
-      comma = json( name, value, builder );
+      comma = json( name, value, builder, comma );
     } );
 
-  if constexpr ( visit_struct::traits::ext::is_fully_visitable<M>() == false ) populate( model, builder );
+  if constexpr ( visit_struct::traits::ext::is_fully_visitable<M>() == false ) populate( model, builder, comma );
   builder.end_object();
   return true;
 }
 
 template <typename Model>
     requires spt::util::NotEnumeration<Model>
-bool spt::util::json2::json( std::string_view name, const std::set<Model>& items, simdjson::builder::string_builder& builder )
+bool spt::util::json2::json( std::string_view name, const std::set<Model>& items, simdjson::builder::string_builder& builder, bool prefixComma )
 {
-  if ( items.empty() ) return false;
+  if ( items.empty() ) return prefixComma;
 
+  if ( prefixComma ) builder.append_comma();
   builder.escape_and_append_with_quotes( name );
   builder.append_colon();
   builder.start_array();
@@ -636,8 +692,7 @@ bool spt::util::json2::json( std::string_view name, const std::set<Model>& items
   auto comma = false;
   for ( const auto& item : items )
   {
-    if ( comma ) builder.append_comma();
-    comma = json( item, builder );
+    comma = json( item, builder, comma );
   }
 
   builder.end_array();
@@ -646,9 +701,11 @@ bool spt::util::json2::json( std::string_view name, const std::set<Model>& items
 
 template <typename E>
   requires std::is_enum_v<E>
-bool spt::util::json2::json( std::string_view name, const std::set<E>& items, simdjson::builder::string_builder& builder )
+bool spt::util::json2::json( std::string_view name, const std::set<E>& items, simdjson::builder::string_builder& builder, bool prefixComma )
 {
-  if ( items.empty() ) return false;
+  if ( items.empty() ) return prefixComma;
+
+  if ( prefixComma ) builder.append_comma();
   builder.escape_and_append_with_quotes( name );
   builder.append_colon();
   builder.start_array();
@@ -656,13 +713,12 @@ bool spt::util::json2::json( std::string_view name, const std::set<E>& items, si
   auto comma = false;
   for ( const auto e : items )
   {
-    if ( comma ) builder.append_comma();
     if ( const auto value = magic_enum::enum_name( e ); !value.empty() )
     {
+      if ( comma ) builder.append_comma();
       builder.append( value );
       comma = true;
     }
-    else comma = false;
   }
 
   builder.end_array();
@@ -670,10 +726,11 @@ bool spt::util::json2::json( std::string_view name, const std::set<E>& items, si
 
 template <typename Model>
     requires spt::util::NotEnumeration<Model>
-bool spt::util::json2::json( std::string_view name, const std::vector<Model>& vec, simdjson::builder::string_builder& builder )
+bool spt::util::json2::json( std::string_view name, const std::vector<Model>& vec, simdjson::builder::string_builder& builder, bool prefixComma )
 {
-  if ( vec.empty() ) return false;
+  if ( vec.empty() ) return prefixComma;
 
+  if ( prefixComma ) builder.append_comma();
   builder.escape_and_append_with_quotes( name );
   builder.append_colon();
   builder.start_array();
@@ -691,10 +748,11 @@ bool spt::util::json2::json( std::string_view name, const std::vector<Model>& ve
 
 template <typename E>
   requires std::is_enum_v<E>
-bool spt::util::json2::json( std::string_view name, const std::vector<E>& items, simdjson::builder::string_builder& builder )
+bool spt::util::json2::json( std::string_view name, const std::vector<E>& items, simdjson::builder::string_builder& builder, bool prefixComma )
 {
-  if ( items.empty() ) return false;
+  if ( items.empty() ) return prefixComma;
 
+  if ( prefixComma ) builder.append_comma();
   builder.escape_and_append_with_quotes( name );
   builder.append_colon();
   builder.start_array();
@@ -702,13 +760,12 @@ bool spt::util::json2::json( std::string_view name, const std::vector<E>& items,
   auto comma = false;
   for ( const auto e : items )
   {
-    if ( comma ) builder.append_comma();
     if ( const auto value = magic_enum::enum_name( e ); !value.empty() )
     {
+      if ( comma ) builder.append_comma();
       builder.append( value );
       comma = true;
     }
-    else comma = false;
   }
 
   builder.end_array();

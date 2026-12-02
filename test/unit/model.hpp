@@ -51,8 +51,9 @@ namespace spt::util::test::serial
     return boost::json::object{ { "identifier"sv, model.identifier }, { "integer"sv, model.integer } };
   }
 
-  inline bool json( std::string_view name, const NotVisitable& model, simdjson::builder::string_builder& builder )
+  inline bool json( std::string_view name, const NotVisitable& model, simdjson::builder::string_builder& builder, bool prefixComma )
   {
+    if ( prefixComma ) builder.append_comma();
     builder.escape_and_append_with_quotes( name );
     builder.append_colon();
     builder.start_object();
@@ -121,8 +122,9 @@ namespace spt::util::test::serial
     };
   }
 
-  inline bool json( std::string_view name, const CustomFields& model, simdjson::builder::string_builder& builder )
+  inline bool json( std::string_view name, const CustomFields& model, simdjson::builder::string_builder& builder, bool prefixComma )
   {
+    if ( prefixComma ) builder.append_comma();
     builder.escape_and_append_with_quotes( name );
     builder.append_colon();
     builder.start_object();

@@ -4,14 +4,76 @@
 
 #include "model.hpp"
 
-#include <sstream>
-#include <thread>
+#include <print>
 #include <boost/uuid/uuid_generators.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 using namespace spt::util;
+
+namespace
+{
+  namespace ptest
+  {
+    test::serial::Full create()
+    {
+      auto obj = test::serial::Full{};
+      obj.notVisitable.identifier = "xyz-987";
+      obj.notVisitable.integer = 456;
+      obj.customFields.id = "lmn-456";
+      obj.identifier = "abc-123"s;
+      obj.nested = test::serial::Full::Nested{ .identifier = "nested-123"s, .integer = 1234, .number = 1.234, .date = std::chrono::system_clock::now(), .numbers = { 1.2, 2.3, 3.4 } };
+      obj.nesteds = {
+        test::serial::Full::Nested{ .identifier = "nested-1"s, .integer = 1, .number = 1.1, .date = std::chrono::system_clock::now(), .numbers = { 1.1, 1.2, 1.3 } },
+        test::serial::Full::Nested{ .identifier = "nested-2"s, .integer = 2, .number = 2.1, .date = std::chrono::system_clock::now(), .numbers = { 2.1, 2.2, 2.3 } },
+        test::serial::Full::Nested{ .identifier = "nested-3"s, .integer = 3, .number = 3.1, .date = std::chrono::system_clock::now(), .numbers = { 3.1, 3.2, 3.3 } }
+      };
+      obj.nestedp = std::make_shared<test::serial::Full::Nested>();
+      obj.nestedp->identifier = "nested-p"s;
+      obj.nestedp->integer = 234;
+      obj.nestedp->number = 234.567;
+      obj.nestedp->date = std::chrono::system_clock::now();
+      obj.nestedp->numbers = { 1.2, 2.3, 3.4 };
+      obj.strings = { "one"s, "two"s, "three"s };
+      obj.ostring = "some string value"s;
+      obj.obool = true;
+      obj.time = std::chrono::system_clock::now();
+      obj.boolean = true;
+      return obj;
+    }
+
+    constexpr auto iterations = 10'000;
+
+    std::chrono::nanoseconds json()
+    {
+      const auto start = std::chrono::high_resolution_clock::now();
+
+      auto obj = create();
+      for ( auto i = 0; i < iterations; ++i )
+      {
+        [[maybe_unused]] auto str = json::str( obj );
+      }
+
+      const auto end = std::chrono::high_resolution_clock::now();
+      return std::chrono::duration_cast<std::chrono::nanoseconds>( end - start );
+    }
+
+    std::chrono::nanoseconds json2()
+    {
+      const auto start = std::chrono::high_resolution_clock::now();
+
+      auto obj = create();
+      for ( auto i = 0; i < iterations; ++i )
+      {
+        [[maybe_unused]] auto str = json2::marshall( obj );
+      }
+
+      const auto end = std::chrono::high_resolution_clock::now();
+      return std::chrono::duration_cast<std::chrono::nanoseconds>( end - start );
+    }
+  }
+}
 
 SCENARIO( "JSON2 Serialisation test suite", "[json2]" )
 {
@@ -100,7 +162,6 @@ SCENARIO( "JSON2 Serialisation test suite", "[json2]" )
       obj.boolean = true;
 
       auto str = json2::marshall( obj );
-      std::cout << str << std::endl;
       auto parsed = boost::json::parse( str );
       auto& data = parsed.as_object();
 
@@ -190,9 +251,7 @@ SCENARIO( "JSON2 Serialisation test suite", "[json2]" )
 
       AND_THEN( "Unmarshalled instance has all the data" )
       {
-        auto ss = std::ostringstream{};
-        ss << data;
-        auto copy = json::unmarshall<test::serial::Full>( ss.str() );
+        auto copy = json::unmarshall<test::serial::Full>( str );
         CHECK_THAT( copy.notVisitable.identifier, Catch::Matchers::Equals( obj.notVisitable.identifier ) );
         CHECK( copy.notVisitable.integer == obj.notVisitable.integer );
         CHECK_THAT( copy.customFields.id, Catch::Matchers::Equals( obj.customFields.id ) );
@@ -251,7 +310,7 @@ SCENARIO( "JSON2 Serialisation test suite", "[json2]" )
 
     AND_WHEN( "Converting the struct to string" )
     {
-      auto data = json::str( obj );
+      auto data = json2::marshall( obj );
 
       THEN( "Unmarshalling the struct from string" )
       {
@@ -270,14 +329,6 @@ SCENARIO( "JSON2 Serialisation test suite", "[json2]" )
         CHECK( copy.time == obj.time );
         CHECK( copy.id == obj.id );
         CHECK( copy.boolean == obj.boolean );
-      }
-
-      AND_THEN( "Streaming the object into a string" )
-      {
-        using spt::util::json::operator<<;
-        std::ostringstream ss;
-        ss << obj;
-        CHECK_FALSE( ss.str().empty() );
       }
     }
 
@@ -305,7 +356,7 @@ SCENARIO( "JSON2 Serialisation test suite", "[json2]" )
       obj.time = std::chrono::system_clock::now();
       obj.boolean = true;
 
-      auto data = json::str( obj );
+      auto data = json2::marshall( obj );
 
       THEN( "Unmarshalling the struct from string" )
       {
@@ -364,36 +415,56 @@ SCENARIO( "JSON2 Serialisation test suite", "[json2]" )
                 std::chrono::duration_cast<std::chrono::milliseconds>( obj.time.time_since_epoch() ) );
         CHECK( copy.boolean == obj.boolean );
       }
+    }
 
-      AND_THEN( "Streaming the object into a string" )
+    AND_WHEN( "Serialising in multiple-threads" )
+    {
+      const auto model = ptest::create();
+      auto threads = std::vector<std::thread>{};
+      threads.reserve( 12 );
+
+      for ( auto i = 0; i < 12; ++i )
       {
-        using spt::util::json::operator<<;
-        std::ostringstream ss;
-        ss << obj;
-        CHECK_FALSE( ss.str().empty() );
+        threads.emplace_back( [&model]
+        {
+          const auto json = json2::marshall( model );
+          [[maybe_unused]] const auto parsed = json::unmarshall<test::serial::Full>( json );
+        } );
+      }
+
+      for ( auto& thread : threads )
+      {
+        if ( thread.joinable() ) thread.join();
       }
     }
 
-    AND_WHEN( "Parsing data with invalid characters" )
+    AND_WHEN( "Comparing serialisation performance" )
     {
-      using spt::util::json::operator<<;
-      obj.strings = { "one"s, "two"s, "three"s, "$%^$%)*&%*&(&&*(**&"s };
+      double low = 100.0;
+      double high = 0.0;
 
-      std::ostringstream ss;
-      ss << obj;
+      for ( auto i = 0; i < 10; ++i )
+      {
+        const auto json = ptest::json().count();
+        const auto json2 = ptest::json2().count();
 
-      REQUIRE_THROWS( json::unmarshall<test::serial::Full>( ss.str() ) );
-    }
+        if ( json2 > json )
+        {
+          const auto pct = ( 1.0 * ( json2 - json ) / json ) * 100.0;
+          std::println( "{} Boost::json is faster than simdjson by {} %", i, pct );
+          low = std::min( low, pct );
+          high = std::max( high, pct );
+        }
+        else
+        {
+          const auto pct = ( 1.0 * ( json - json2 ) / json2 ) * 100.0;
+          std::println( "{} simdjson is faster than Boost::json by {} %", i, pct );
+          low = std::min( low, pct );
+          high = std::max( high, pct );
+        }
+      }
 
-    AND_WHEN( "Parsing data with partial invalid characters" )
-    {
-      using spt::util::json::operator<<;
-      obj.strings = { "one"s, "two"s, "three"s, "$%^$%abcde0gzyx234"s };
-
-      std::ostringstream ss;
-      ss << obj;
-
-      REQUIRE_NOTHROW( json::unmarshall<test::serial::Full>( ss.str() ) );
+      std::println( "Range of performance improvement: {} - {} %", low, high );
     }
   }
 }

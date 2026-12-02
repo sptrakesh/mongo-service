@@ -1124,6 +1124,16 @@ Users may also use environment variables to influence the default implementation
 * `SPT_JSON_PARSE_VALIDATION_RATIO` - Environment variable (`double`) that sets the maximum allowed ratio of
   special characters in the input string.  Default is `0.4`.  Example: `export SPT_JSON_PARSE_VALIDATION_RATIO='0.35'`
 
+#### JSON2
+An experimental implementation of JSON serialisation using the new [simdjson](https://github.com/simdjson/simdjson)
+JSON `string_builder` is included in the `spt::util::json2` namespace.  See the [test](test/unit/json2.cpp) suite.
+On Apple Silicon with `Apple clang`, there is no consistent performance difference between `boost::json` (usually
+slightly faster) and `simdjson`. The performance difference is usually under 5% in serialisation (with `O3`
+optimisation, `boost::json` is 20% to 28% faster without optimisation).  This result was unexpected, since with
+`boost::json` we generate a `boost::json::object` model and then serialise it, while with `simdjson` we 
+directly serialise visitable structures. Results may be different on `x64` where SIMD instruction
+set is available, or with `gcc`.
+
 ## Testing
 Integration tests for the service will be developed in a few different languages
 to ensure full interoperability.  The test suites will be available under the
@@ -1453,31 +1463,6 @@ cmake --build build --target install --parallel 8
 cd ..
 del /s /q mongo-cxx-driver-r3.8.0
 rmdir /s /q mongo-cxx-driver-r3.8.0
-```
-</details>
-
-<details>
-<summary>Install <a href="https://github.com/fmtlib/fmt">fmt</a> library</summary>
-
-Launch the Visual Studio Command utility and cd to a temporary location.
-```shell
-cd \opt\src
-git clone https://github.com/fmtlib/fmt.git --branch 9.1.0
-cd fmt
-cmake -DCMAKE_CXX_STANDARD=20 -DCMAKE_CXX_STANDARD_REQUIRED=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=\opt\local -DCMAKE_INSTALL_LIBDIR=lib -DFMT_TEST=OFF -DFMT_MODULE=ON -S . -B build
-cmake --build build --target install -j8
-```
-</details>
-
-<details>
-<summary>Install <a href="https://github.com/ericniebler/range-v3">range-v3</a> library</summary>
-
-Launch the Visual Studio Command utility and cd to a temporary location.
-```shell
-git clone https://github.com/ericniebler/range-v3.git --branch 0.12.0
-cd range-v3
-cmake -DCMAKE_CXX_STANDARD=20 -DCMAKE_CXX_STANDARD_REQUIRED=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=\opt\local -DCMAKE_INSTALL_LIBDIR=lib -DRANGE_V3_DOCS=OFF -DRANGE_V3_EXAMPLES=OFF -DRANGE_V3_PERF=OFF -DRANGE_V3_TESTS=OFF -DRANGE_V3_INSTALL=ON -B build -S .
-cmake --build build --target install -j8
 ```
 </details>
 

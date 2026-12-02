@@ -131,7 +131,16 @@ namespace spt::mongoservice::pool
     {
       auto lock = std::unique_lock( mutex );
       --total;
-      if ( !c || !c.con->valid() ) return;
+
+      if constexpr ( requires( const Connection& c ) { c.valid(); } )
+      {
+        if ( !c || !c.con->valid() ) return;
+      }
+      else
+      {
+        if ( !c ) return;
+      }
+
       c.time = std::chrono::system_clock::now();
       if ( available.size() < configuration.maxPoolSize ) available.emplace_back( std::move( c ) );
     }
