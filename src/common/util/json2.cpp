@@ -144,6 +144,7 @@ namespace
           json( val, builder, false );
           builder.end_array();
           comma = true;
+          break;
         }
         case object:
         {
@@ -156,13 +157,9 @@ namespace
           json( val, builder, false );
           builder.end_object();
           comma = true;
-        }
-        case null:
-        {
-          if ( comma ) builder.append_comma();
-          comma = false;
           break;
         }
+        case null: break;
         }
       }
     }
@@ -572,4 +569,6 @@ bool spt::util::json2::json( std::string_view name, const bsoncxx::types::bson_v
     LOG_WARN << "Unsupported BSON type: {}" << bsoncxx::to_string( view.type() );
     return prefixComma;
   }
+
+  return prefixComma;
 }
