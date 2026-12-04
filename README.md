@@ -1129,7 +1129,7 @@ An experimental implementation of JSON serialisation using the new [simdjson](ht
 JSON `string_builder` is included in the `spt::util::json2` namespace.  See the [test](test/unit/json2.cpp) suite.
 On Apple Silicon with `Apple clang`, there is no consistent performance difference between `boost::json` (usually
 slightly faster) and `simdjson`. The performance difference is usually under 5% in serialisation (with `O3`
-optimisation, `boost::json` is 20% to 28% faster without optimisation).  This result was unexpected, since with
+optimisation, `boost::json` is 20% to 30% faster without optimisation).  This result was unexpected, since with
 `boost::json` we generate a `boost::json::object` model and then serialise it, while with `simdjson` we 
 directly serialise visitable structures. Results may be different on `x64` where SIMD instruction
 set is available, or with `gcc`.

@@ -8,10 +8,10 @@
 #include "../../options/insert.hpp"
 
 #if defined __has_include
-  #if __has_include("../../../common/util/json.hpp")
-    #include "../../../common/util/json.hpp"
-  #else
-    #include <mongo-service/common/util/json.hpp>
+  #if __has_include("../../../common/util/json/json.hpp")
+    #include "../../../common/util/json/json.hpp"
+#else
+    #include <mongo-service/common/util/json/json.hpp>
   #endif
 #endif
 

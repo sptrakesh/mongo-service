@@ -3,7 +3,7 @@
 //
 
 #include "configuration.hpp"
-#include "../../common/util/json.hpp"
+#include "../../common/util/json/json.hpp"
 
 std::string spt::model::Configuration::str() const
 {

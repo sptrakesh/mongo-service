@@ -16,6 +16,9 @@ namespace
     void json( const boost::json::array& model, simdjson::builder::string_builder& builder, bool prefixComma )
     {
       if ( prefixComma ) builder.append_comma();
+
+      builder.start_array();
+
       auto comma = false;
       for ( const auto& item : model )
       {
@@ -64,9 +67,7 @@ namespace
           auto& val = item.as_array();
           if ( val.empty() ) break;
 
-          builder.start_array();
           json( val, builder, comma );
-          builder.end_array();
           comma = true;
           break;
         }
@@ -75,9 +76,7 @@ namespace
           auto& val = item.as_object();
           if ( val.empty() ) break;
 
-          builder.start_object();
           json( val, builder, comma );
-          builder.end_object();
           comma = true;
           break;
         }
@@ -86,11 +85,16 @@ namespace
           break;
         }
       }
+
+      builder.end_array();
     }
 
     void json( const boost::json::object& model, simdjson::builder::string_builder& builder, bool prefixComma )
     {
       if ( prefixComma ) builder.append_comma();
+
+      builder.start_object();
+
       auto comma = false;
       for ( const auto& [key, value] : model )
       {
@@ -135,33 +139,31 @@ namespace
         }
         case array:
         {
-          if ( comma ) builder.append_comma();
           auto& val = value.as_array();
           if ( val.empty() ) continue;
+          if ( comma ) builder.append_comma();
           builder.escape_and_append_with_quotes( key );
           builder.append_colon();
-          builder.start_array();
           json( val, builder, false );
-          builder.end_array();
           comma = true;
           break;
         }
         case object:
         {
-          if ( comma ) builder.append_comma();
           auto& val = value.as_object();
           if ( val.empty() ) continue;
+          if ( comma ) builder.append_comma();
           builder.escape_and_append_with_quotes( key );
           builder.append_colon();
-          builder.start_object();
           json( val, builder, false );
-          builder.end_object();
           comma = true;
           break;
         }
         case null: break;
         }
       }
+
+      builder.end_object();
     }
 
     void json( bsoncxx::array::view array, simdjson::builder::string_builder& builder, bool prefixComma );

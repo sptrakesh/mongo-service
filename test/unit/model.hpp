@@ -5,8 +5,8 @@
 #pragma once
 
 #include "../../src/common/util/bson.hpp"
-#include "../../src/common/util/json.hpp"
-#include "../../src/common/util/json2.hpp"
+#include "../../src/common/util/json/json.hpp"
+#include "../../src/common/util/json/json2.hpp"
 #include "../../src/common/util/serialise.hpp"
 #include "../../src/common/visit_struct/visit_struct_intrusive.hpp"
 

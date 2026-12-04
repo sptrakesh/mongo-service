@@ -4,25 +4,25 @@
 
 #pragma once
 
-#include "concept.hpp"
-#include "date.hpp"
-#include "../../api/pool/pool.hpp"
+#include "../../../api/pool/pool.hpp"
+#include "../concept.hpp"
+#include "../date.hpp"
 
 #if defined __has_include
-#if __has_include( "../../log/NanoLog.hpp" )
-#include "../../log/NanoLog.hpp"
+#if __has_include( "../../../log/NanoLog.hpp" )
+#include "../../../log/NanoLog.hpp"
 #else
 #include <log/NanoLog.hpp>
 #endif
 
 #if __has_include( "../magic_enum/magic_enum.hpp" )
-#include "../magic_enum/magic_enum.hpp"
+#include "../../magic_enum/magic_enum.hpp"
 #else
 #include <magic_enum/magic_enum.hpp>
 #endif
 
 #if __has_include( "../simdjson/simdjson.h" )
-#include "../simdjson/simdjson.h"
+#include "../../simdjson/simdjson.h"
 #else
 #include <simdjson/simdjson.h>
 #endif

@@ -8,12 +8,12 @@
 
 #if defined __has_include
   #if __has_include("../../../common/util/serialise.hpp")
+    #include "../../../common/util/json/json.hpp"
     #include "../../../common/util/serialise.hpp"
-    #include "../../../common/util/json.hpp"
     #include "../../../common/visit_struct/visit_struct_intrusive.hpp"
   #else
     #include <mongo-service/common/util/serialise.hpp>
-    #include <mongo-service/common/util/json.hpp>
+    #include <mongo-service/common/util/json/json.hpp>
     #include <mongo-service/common/visit_struct/visit_struct_intrusive.hpp>
   #endif
 #endif
