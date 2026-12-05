@@ -447,17 +447,17 @@ SCENARIO( "JSON2 Serialisation test suite", "[json2]" )
       {
         const auto json = ptest::json().count();
         const auto json2 = ptest::json2().count();
+        const auto divisor = ( json + json2 ) / 2.0;
+        const auto pct = ( 1.0 * std::abs( json2 - json ) / divisor ) * 100.0;
 
         if ( json2 > json )
         {
-          const auto pct = ( 1.0 * ( json2 - json ) / json ) * 100.0;
           std::println( "{} Boost::json is faster than simdjson by {} %", i, pct );
           low = std::min( low, pct );
           high = std::max( high, pct );
         }
         else
         {
-          const auto pct = ( 1.0 * ( json - json2 ) / json2 ) * 100.0;
           std::println( "{} simdjson is faster than Boost::json by {} %", i, pct );
           low = std::min( low, pct );
           high = std::max( high, pct );

@@ -21,7 +21,7 @@
 #include <magic_enum/magic_enum.hpp>
 #endif
 
-#if __has_include( "../simdjson/simdjson.h" )
+#if __has_include( "../../simdjson/simdjson.h" )
 #include "../../simdjson/simdjson.h"
 #else
 #include <simdjson/simdjson.h>

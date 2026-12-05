@@ -162,6 +162,7 @@ add_subdirectory(src/service)
 add_subdirectory(src/api)
 add_subdirectory(src/genoid)
 add_subdirectory(src/shell)
+add_subdirectory(src/benchmark)
 
 if (BUILD_TESTING)
   enable_testing()

@@ -1125,14 +1125,26 @@ Users may also use environment variables to influence the default implementation
   special characters in the input string.  Default is `0.4`.  Example: `export SPT_JSON_PARSE_VALIDATION_RATIO='0.35'`
 
 #### JSON2
-An experimental implementation of JSON serialisation using the new [simdjson](https://github.com/simdjson/simdjson)
+An implementation of JSON serialisation using the new [simdjson](https://github.com/simdjson/simdjson)
 JSON `string_builder` is included in the `spt::util::json2` namespace.  See the [test](test/unit/json2.cpp) suite.
-On Apple Silicon with `Apple clang`, there is no consistent performance difference between `boost::json` (usually
-slightly faster) and `simdjson`. The performance difference is usually under 5% in serialisation (with `O3`
-optimisation, `boost::json` is 20% to 30% faster without optimisation).  This result was unexpected, since with
+Running the unit test suite on Apple Silicon with `Apple clang` and no *optimisation*,
+`boost::json` is 20% to 30% faster.  This result was unexpected, since with
 `boost::json` we generate a `boost::json::object` model and then serialise it, while with `simdjson` we 
 directly serialise visitable structures. Results may be different on `x64` where SIMD instruction
 set is available, or with `gcc`.
+
+##### Benchmark
+The unexpected lack of performance from the `simdjson` implementation seems to be related to the use from
+unoptimised unit test suite.  An independent [benchmark](src/benchmark/json.cpp) utility was created (identical to the unit test)
+to check the performance difference, and the results were more along expected lines.  The utility now 
+shows a performance difference in favour of `simdjson` when serialising to JSON.  The performance 
+improvement is likely due to the two-step serialisation when using `boost::json`.
+
+* `73.36755642687129 - 78.28414021828908 %` on Apple Silicon and Clang.
+* `99.97293873298631 - 125.16000669029259 %` on [docker](https://hub.docker.com/repository/docker/sptrakesh/mongo-service/general) container (ARM) and GCC.
+  ```shell
+  docker run --rm -it --entrypoint /opt/spt/bin/benchmark-json-serialisation sptrakesh/mongo-service
+  ```
 
 ## Testing
 Integration tests for the service will be developed in a few different languages

@@ -1,0 +1,5 @@
+add_compile_definitions(WITH_BSON_SUPPORT)
+add_compile_definitions(JSON_STRING_TRIM_WHITE_SPACE=true)
+add_executable(benchmark-json-serialisation json.cpp model.hpp)
+target_link_libraries(benchmark-json-serialisation PRIVATE common)
+install(TARGETS benchmark-json-serialisation DESTINATION bin)
