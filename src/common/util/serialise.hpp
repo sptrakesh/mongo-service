@@ -469,6 +469,24 @@ inline bsoncxx::types::bson_value::value spt::util::bson( const DateTime& model 
 }
 
 template <>
+inline bsoncxx::types::bson_value::value spt::util::bson( const std::chrono::days& model )
+{
+  return bsoncxx::types::b_int64{ model.count() };
+}
+
+template <>
+inline bsoncxx::types::bson_value::value spt::util::bson( const std::chrono::hours& model )
+{
+  return bsoncxx::types::b_int64{ model.count() };
+}
+
+template <>
+inline bsoncxx::types::bson_value::value spt::util::bson( const std::chrono::minutes& model )
+{
+  return bsoncxx::types::b_int64{ model.count() };
+}
+
+template <>
 inline bsoncxx::types::bson_value::value spt::util::bson( const std::chrono::seconds& model )
 {
   return { model.count() };
@@ -863,6 +881,30 @@ inline void spt::util::set( DateTimeNs& field, bsoncxx::types::bson_value::view 
   if ( bsoncxx::type::k_int32 == value.type() ) field = DateTimeNs{ std::chrono::seconds{ value.get_int32() } };
   else if ( bsoncxx::type::k_int64 == value.type() ) field = DateTimeNs{ std::chrono::microseconds{ value.get_int64() } };
   else field = DateTimeNs{ value.get_date().value };
+}
+
+template <>
+inline void spt::util::set( std::chrono::days& field, bsoncxx::types::bson_value::view value )
+{
+  if ( bsoncxx::type::k_int32 == value.type() ) field = std::chrono::days{ value.get_int32() };
+  else if ( bsoncxx::type::k_int64 == value.type() ) field = std::chrono::days{ value.get_int64() };
+  else field = std::chrono::duration_cast<std::chrono::days>( value.get_date().value );
+}
+
+template <>
+inline void spt::util::set( std::chrono::hours& field, bsoncxx::types::bson_value::view value )
+{
+  if ( bsoncxx::type::k_int32 == value.type() ) field = std::chrono::hours{ value.get_int32() };
+  else if ( bsoncxx::type::k_int64 == value.type() ) field = std::chrono::hours{ value.get_int64() };
+  else field = std::chrono::duration_cast<std::chrono::hours>( value.get_date().value );
+}
+
+template <>
+inline void spt::util::set( std::chrono::minutes& field, bsoncxx::types::bson_value::view value )
+{
+  if ( bsoncxx::type::k_int32 == value.type() ) field = std::chrono::minutes{ value.get_int32() };
+  else if ( bsoncxx::type::k_int64 == value.type() ) field = std::chrono::minutes{ value.get_int64() };
+  else field = std::chrono::duration_cast<std::chrono::minutes>( value.get_date().value );
 }
 
 template <>

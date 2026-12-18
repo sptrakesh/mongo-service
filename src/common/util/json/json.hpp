@@ -558,6 +558,24 @@ inline boost::json::value spt::util::json::json( const std::string_view& model )
 }
 
 template <>
+inline boost::json::value spt::util::json::json( const std::chrono::days& model )
+{
+  return boost::json::value( model.count() );
+}
+
+template <>
+inline boost::json::value spt::util::json::json( const std::chrono::hours& model )
+{
+  return boost::json::value( model.count() );
+}
+
+template <>
+inline boost::json::value spt::util::json::json( const std::chrono::minutes& model )
+{
+  return boost::json::value( model.count() );
+}
+
+template <>
 inline boost::json::value spt::util::json::json( const std::chrono::seconds& model )
 {
   return boost::json::value( model.count() );
@@ -1076,6 +1094,45 @@ inline void spt::util::json::set( const char* name, DateTime& field, simdjson::o
 
   LOG_WARN << "Expected field " << name << " of type string, value of type " << magic_enum::enum_name( value.type().value() );
   throw simdjson::simdjson_error{ simdjson::error_code::INCORRECT_TYPE };
+}
+
+template <>
+inline void spt::util::json::set( const char* name, std::chrono::days& field, simdjson::ondemand::value& value )
+{
+  if ( value.type().value() != simdjson::ondemand::json_type::number )
+  {
+    LOG_WARN << "Expected field " << name << " of type number, value of type " << magic_enum::enum_name( value.type().value() );
+  }
+
+  int64_t v{ 0 };
+  READ_JSON_VALUE()
+  field = std::chrono::days{ v };
+}
+
+template <>
+inline void spt::util::json::set( const char* name, std::chrono::hours& field, simdjson::ondemand::value& value )
+{
+  if ( value.type().value() != simdjson::ondemand::json_type::number )
+  {
+    LOG_WARN << "Expected field " << name << " of type number, value of type " << magic_enum::enum_name( value.type().value() );
+  }
+
+  int64_t v{ 0 };
+  READ_JSON_VALUE()
+  field = std::chrono::hours{ v };
+}
+
+template <>
+inline void spt::util::json::set( const char* name, std::chrono::minutes& field, simdjson::ondemand::value& value )
+{
+  if ( value.type().value() != simdjson::ondemand::json_type::number )
+  {
+    LOG_WARN << "Expected field " << name << " of type number, value of type " << magic_enum::enum_name( value.type().value() );
+  }
+
+  int64_t v{ 0 };
+  READ_JSON_VALUE()
+  field = std::chrono::minutes{ v };
 }
 
 template <>

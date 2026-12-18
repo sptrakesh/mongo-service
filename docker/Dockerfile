@@ -1,4 +1,4 @@
-FROM sptrakesh/config-db:alpine AS config
+FROM sptrakesh/config-db AS config
 FROM sptrakesh/encrypter AS encrypter
 FROM sptrakesh/mongocxx-boost AS base
 

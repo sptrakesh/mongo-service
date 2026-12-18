@@ -402,6 +402,30 @@ inline bool spt::util::json2::json( std::string_view name, const std::string_vie
 }
 
 template <>
+inline bool spt::util::json2::json( std::string_view name, const std::chrono::days& model, simdjson::builder::string_builder& builder, bool prefixComma )
+{
+  if ( prefixComma ) builder.append_comma();
+  builder.append_key_value( name, model.count() );
+  return true;
+}
+
+template <>
+inline bool spt::util::json2::json( std::string_view name, const std::chrono::hours& model, simdjson::builder::string_builder& builder, bool prefixComma )
+{
+  if ( prefixComma ) builder.append_comma();
+  builder.append_key_value( name, model.count() );
+  return true;
+}
+
+template <>
+inline bool spt::util::json2::json( std::string_view name, const std::chrono::minutes& model, simdjson::builder::string_builder& builder, bool prefixComma )
+{
+  if ( prefixComma ) builder.append_comma();
+  builder.append_key_value( name, model.count() );
+  return true;
+}
+
+template <>
 inline bool spt::util::json2::json( std::string_view name, const std::chrono::seconds& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
   if ( prefixComma ) builder.append_comma();
@@ -608,6 +632,27 @@ inline bool spt::util::json2::json( const std::string_view& model, simdjson::bui
 {
   if ( model.empty() ) return false;
   builder.append( model );
+  return true;
+}
+
+template <>
+inline bool spt::util::json2::json( const std::chrono::days& model, simdjson::builder::string_builder& builder )
+{
+  builder.append( model.count() );
+  return true;
+}
+
+template <>
+inline bool spt::util::json2::json( const std::chrono::hours& model, simdjson::builder::string_builder& builder )
+{
+  builder.append( model.count() );
+  return true;
+}
+
+template <>
+inline bool spt::util::json2::json( const std::chrono::minutes& model, simdjson::builder::string_builder& builder )
+{
+  builder.append( model.count() );
   return true;
 }
 
