@@ -7,6 +7,7 @@
 #include "bson.hpp"
 #include "date.hpp"
 #include "concept.hpp"
+#include "json/unsafestring.hpp"
 #if defined __has_include
 #if __has_include("../../log/NanoLog.hpp")
 #include "../../log/NanoLog.hpp"
@@ -460,6 +461,12 @@ inline bsoncxx::types::bson_value::value spt::util::bson( const std::string& mod
 }
 
 template <>
+inline bsoncxx::types::bson_value::value spt::util::bson( const json::UnsafeString& model )
+{
+  return model.empty() ? bsoncxx::types::b_null{} : bsoncxx::types::bson_value::value{ model.value() };
+}
+
+template <>
 inline bsoncxx::types::bson_value::value spt::util::bson( const bsoncxx::oid& model ) { return { model }; }
 
 template <>
@@ -858,6 +865,9 @@ inline void spt::util::set( bsoncxx::oid& field, bsoncxx::types::bson_value::vie
 
 template <>
 inline void spt::util::set( std::string& field, bsoncxx::types::bson_value::view value ) { field = value.get_string().value; }
+
+template <>
+inline void spt::util::set( json::UnsafeString& field, bsoncxx::types::bson_value::view value ) { field = value.get_string().value; }
 
 template <>
 inline void spt::util::set( DateTime& field, bsoncxx::types::bson_value::view value )

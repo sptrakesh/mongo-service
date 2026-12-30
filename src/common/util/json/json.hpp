@@ -9,6 +9,7 @@
 #include "../date.hpp"
 #include "buffer.hpp"
 #include "parser.hpp"
+#include "unsafestring.hpp"
 #include "validate.hpp"
 
 #if defined JSON_STRING_TRIM_WHITE_SPACE
@@ -558,6 +559,12 @@ inline boost::json::value spt::util::json::json( const std::string_view& model )
 }
 
 template <>
+inline boost::json::value spt::util::json::json( const UnsafeString& model )
+{
+  return model.empty() ? boost::json::value{} : boost::json::value( model.value() );
+}
+
+template <>
 inline boost::json::value spt::util::json::json( const std::chrono::days& model )
 {
   return boost::json::value( model.count() );
@@ -1060,6 +1067,26 @@ inline void spt::util::json::set( const char* name, std::string& field, simdjson
   field = std::string{ spt::util::trim( v ) };
 #else
   field = std::string{ v };
+#endif
+
+  if ( !validate( name, field ) ) throw simdjson::simdjson_error{ simdjson::error_code::STRING_ERROR };
+}
+
+template <>
+inline void spt::util::json::set( const char* name, UnsafeString& field, simdjson::ondemand::value& value )
+{
+  if ( value.type().value() != simdjson::ondemand::json_type::string )
+  {
+    LOG_WARN << "Expected field " << name << " of type string, value of type " << magic_enum::enum_name( value.type().value() );
+  }
+
+  std::string_view v;
+  READ_JSON_VALUE()
+
+#if defined JSON_STRING_TRIM_WHITE_SPACE
+  field = spt::util::trim( v );
+#else
+  field = v;
 #endif
 
   if ( !validate( name, field ) ) throw simdjson::simdjson_error{ simdjson::error_code::STRING_ERROR };

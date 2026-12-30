@@ -7,6 +7,7 @@
 #include "../../../api/pool/pool.hpp"
 #include "../concept.hpp"
 #include "../date.hpp"
+#include "unsafestring.hpp"
 
 #if defined __has_include
 #if __has_include( "../../../log/NanoLog.hpp" )
@@ -402,6 +403,15 @@ inline bool spt::util::json2::json( std::string_view name, const std::string_vie
 }
 
 template <>
+inline bool spt::util::json2::json( std::string_view name, const json::UnsafeString& model, simdjson::builder::string_builder& builder, bool prefixComma )
+{
+  if ( model.empty() ) return prefixComma;
+  if ( prefixComma ) builder.append_comma();
+  builder.append_key_value( name, model.value() );
+  return true;
+}
+
+template <>
 inline bool spt::util::json2::json( std::string_view name, const std::chrono::days& model, simdjson::builder::string_builder& builder, bool prefixComma )
 {
   if ( prefixComma ) builder.append_comma();
@@ -632,6 +642,14 @@ inline bool spt::util::json2::json( const std::string_view& model, simdjson::bui
 {
   if ( model.empty() ) return false;
   builder.append( model );
+  return true;
+}
+
+template <>
+inline bool spt::util::json2::json( const json::UnsafeString& model, simdjson::builder::string_builder& builder )
+{
+  if ( model.empty() ) return false;
+  builder.append( model.value() );
   return true;
 }
 
