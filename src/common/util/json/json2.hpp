@@ -407,7 +407,7 @@ inline bool spt::util::json2::json( std::string_view name, const json::UnsafeStr
 {
   if ( model.empty() ) return prefixComma;
   if ( prefixComma ) builder.append_comma();
-  builder.append_key_value( name, model.value() );
+  builder.append_key_value( name, model.view() );
   return true;
 }
 
@@ -649,7 +649,7 @@ template <>
 inline bool spt::util::json2::json( const json::UnsafeString& model, simdjson::builder::string_builder& builder )
 {
   if ( model.empty() ) return false;
-  builder.append( model.value() );
+  builder.append( model.view() );
   return true;
 }
 

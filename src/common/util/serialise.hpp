@@ -463,7 +463,7 @@ inline bsoncxx::types::bson_value::value spt::util::bson( const std::string& mod
 template <>
 inline bsoncxx::types::bson_value::value spt::util::bson( const json::UnsafeString& model )
 {
-  return model.empty() ? bsoncxx::types::b_null{} : bsoncxx::types::bson_value::value{ model.value() };
+  return model.empty() ? bsoncxx::types::b_null{} : bsoncxx::types::bson_value::value{ model.view() };
 }
 
 template <>

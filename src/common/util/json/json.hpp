@@ -561,7 +561,7 @@ inline boost::json::value spt::util::json::json( const std::string_view& model )
 template <>
 inline boost::json::value spt::util::json::json( const UnsafeString& model )
 {
-  return model.empty() ? boost::json::value{} : boost::json::value( model.value() );
+  return model.empty() ? boost::json::value{} : boost::json::value( model.view() );
 }
 
 template <>
