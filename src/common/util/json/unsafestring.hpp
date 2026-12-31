@@ -34,7 +34,7 @@ namespace spt::util::json
     explicit UnsafeString( std::string&& str ) : data{ std::move( str ) } {}
 
     explicit operator std::string() const { return data; }
-    [[nodiscard]] const std::string& value() const { return data; }
+    [[nodiscard]] std::string_view value() const { return data; }
 
     UnsafeString& operator=( std::string_view str )
     {
